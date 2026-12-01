@@ -52,6 +52,7 @@ public class MainMenuFragment extends Fragment {
         Button mDiscordButton = view.findViewById(R.id.discord_button);
         Button mCustomControlButton = view.findViewById(R.id.custom_control_button);
         Button mInstallJarButton = view.findViewById(R.id.install_jar_button);
+        Button mViewLogsButton = view.findViewById(R.id.view_logs_button);
         Button mShareLogsButton = view.findViewById(R.id.share_logs_button);
         Button mOpenDirectoryButton = view.findViewById(R.id.open_files_button);
 
@@ -59,8 +60,12 @@ public class MainMenuFragment extends Fragment {
         Button mPlayButton = view.findViewById(R.id.play_button);
         mVersionSpinner = view.findViewById(R.id.mc_version_spinner);
 
-        mNewsButton.setOnClickListener(v -> Tools.openURL(requireActivity(), Tools.URL_HOME));
-        mDiscordButton.setOnClickListener(v -> Tools.openURL(requireActivity(), getString(R.string.discord_invite)));
+        mNewsButton.setOnClickListener(v -> showAboutCreditsDialog());
+        mDiscordButton.setOnClickListener(v -> {
+            if (requireActivity() instanceof net.kdt.pojavlaunch.LauncherActivity) {
+                ((net.kdt.pojavlaunch.LauncherActivity) requireActivity()).openOfflineSkinStudio();
+            }
+        });
         mCustomControlButton.setOnClickListener(v -> startActivity(new Intent(requireContext(), CustomControlsActivity.class)));
         if (hasOnlineProfile()) {
             mInstallJarButton.setOnClickListener(v -> runInstallerWithConfirmation(false));
@@ -71,20 +76,12 @@ public class MainMenuFragment extends Fragment {
         } else mInstallJarButton.setOnClickListener(v -> hasNoOnlineProfileDialog(requireActivity()));
         mEditProfileButton.setOnClickListener(v -> mVersionSpinner.openProfileEditor(requireActivity()));
 
-        mPlayButton.setOnClickListener(v -> {
-            if (Tools.hasMods("sodium") && !(LauncherPreferences.DEFAULT_PREF.getBoolean("sodium_override", false))) {
-                AlertDialog sodiumWarningDialog = new AlertDialog.Builder(requireContext())
-                        .setTitle(R.string.sodium_warning_title)
-                        .setMessage(R.string.sodium_warning_message)
-                        .setNeutralButton(R.string.delete_sodium, (d,w)-> {
-                            Tools.deleteSodiumMods();
-                            ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true);
-                        })
-                        .create();
-                sodiumWarningDialog.show();
-            } else ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true);
-        });
+        // Sodium 0.9.4+ is supported out of the box via MioLibPatcher + Morphyz RenderPearl GL bridge
+        mPlayButton.setOnClickListener(v -> ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true));
 
+        if (mViewLogsButton != null) {
+            mViewLogsButton.setOnClickListener(v -> LogViewerDialog.show(requireContext()));
+        }
         mShareLogsButton.setOnClickListener((v) -> shareLog(requireContext()));
 
         mOpenDirectoryButton.setOnClickListener((v)-> {
@@ -116,6 +113,31 @@ public class MainMenuFragment extends Fragment {
     public void onResume() {
         super.onResume();
         mVersionSpinner.reloadProfiles();
+    }
+
+    private void showAboutCreditsDialog() {
+        try {
+            String rawHtml = String.format(
+                    Tools.read(requireContext().getAssets().open("about_en.txt")),
+                    net.kdt.pojavlaunch.BuildConfig.VERSION_NAME
+            );
+            CharSequence spanned = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N
+                    ? android.text.Html.fromHtml(rawHtml, android.text.Html.FROM_HTML_MODE_LEGACY)
+                    : android.text.Html.fromHtml(rawHtml);
+            AlertDialog dlg = new AlertDialog.Builder(requireContext())
+                    .setTitle(R.string.morphyz_about_title)
+                    .setIcon(R.drawable.ic_morphyz_logo)
+                    .setMessage(spanned)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .setNeutralButton(R.string.morphyz_github, (d, w) -> Tools.openURL(requireActivity(), Tools.URL_HOME))
+                    .show();
+            android.widget.TextView msgView = dlg.findViewById(android.R.id.message);
+            if (msgView != null) {
+                msgView.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
+            }
+        } catch (Exception e) {
+            Tools.openURL(requireActivity(), Tools.URL_HOME);
+        }
     }
 
     private void runInstallerWithConfirmation(boolean isCustomArgs) {

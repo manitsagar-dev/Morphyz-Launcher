@@ -134,7 +134,12 @@ public class ControlLayout extends FrameLayout {
 	}
 
 	private void addControlView(ControlData controlButton) {
-		final ControlButton view = new ControlButton(this, controlButton);
+		final boolean isFps = controlButton.keycodes != null
+				&& controlButton.keycodes.length > 0
+				&& controlButton.keycodes[0] == ControlData.SPECIALBTN_FPS;
+		final ControlButton view = isFps
+				? new net.kdt.pojavlaunch.customcontrols.buttons.ControlFps(this, controlButton)
+				: new ControlButton(this, controlButton);
 
 		if (!mModifiable) {
 			view.setAlpha(view.getProperties().opacity);

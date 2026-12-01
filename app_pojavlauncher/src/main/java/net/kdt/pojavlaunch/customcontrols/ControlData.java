@@ -35,6 +35,7 @@ public class ControlData {
     public static final int SPECIALBTN_MENU = -9;
     public static final int SPECIALBTN_MOUSEBCK = -10;
     public static final int SPECIALBTN_MOUSEFWD = -11;
+    public static final int SPECIALBTN_FPS = -12;
 
     private static ControlData[] SPECIAL_BUTTONS;
     private static List<String> SPECIAL_BUTTON_NAME_ARRAY;
@@ -67,6 +68,8 @@ public class ControlData {
     public boolean isSwipeable;
     public boolean displayInGame;
     public boolean displayInMenu;
+    public boolean fpsShowUnit = true;
+    public float fpsTextSize = 0f;
     private float width;         //Dp instead of Px now
     private float height;        //Dp instead of Px now
 
@@ -171,6 +174,7 @@ public class ControlData {
 
                     new ControlData("BCK", new int[]{SPECIALBTN_MOUSEBCK}, "${margin}", "${margin}"),
                     new ControlData("FWD", new int[]{SPECIALBTN_MOUSEFWD}, "${margin}", "${margin}"),
+                    new ControlData("FPS", new int[]{SPECIALBTN_FPS}, "${right} - ${margin}", "${margin}", false),
             };
         }
 

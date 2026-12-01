@@ -20,6 +20,10 @@ DECL_DLSYM(SDL_SetHint);
 DECL_DLSYM(SDL_SetTextInputArea);
 DECL_DLSYM(SDL_SetError);
 DECL_DLSYM(SDL_GetError);
+DECL_DLSYM(SDL_GL_SwapWindow);
+
+extern void morphyzRecordFramePresent(void);
+typedef int (*vkQueuePresentKHR_func_t)(void *queue, const void *pPresentInfo);
 
 
 static bool custom_SDL_InitSubSystem_Func(SDL_InitFlags flags) {
@@ -51,7 +55,7 @@ static bool custom_SDL_InitSubSystem_Func(SDL_InitFlags flags) {
     bool r = BYTEHOOK_CALL_PREV(custom_SDL_InitSubSystem_Func, SDL_InitSubSystem_t, flags);
     if (!r){
         SET_DLSYM_PTR(dlopen("libSDL3.so", RTLD_NOLOAD), SDL_GetError);
-        LOGI("Amethyst-Android: SDL_InitSubsystem Error: %s", SDL_GetError_p());
+        LOGI("Morphyz Launcher: SDL_InitSubsystem Error: %s", SDL_GetError_p());
     }
     BYTEHOOK_POP_STACK();
     return r;
@@ -378,6 +382,35 @@ custom_SDL_CloseGamepad_Func(SDL_Gamepad *gamepad)
     );
 }
 
+static bool
+custom_SDL_GL_SwapWindow_Func(SDL_Window *window)
+{
+    bool r = BYTEHOOK_CALL_PREV(
+            custom_SDL_GL_SwapWindow_Func,
+            SDL_GL_SwapWindow_t,
+            window
+    );
+    BYTEHOOK_POP_STACK();
+    if (r) {
+        morphyzRecordFramePresent();
+    }
+    return r;
+}
+
+static int
+custom_vkQueuePresentKHR_Func(void *queue, const void *pPresentInfo)
+{
+    int r = BYTEHOOK_CALL_PREV(
+            custom_vkQueuePresentKHR_Func,
+            vkQueuePresentKHR_func_t,
+            queue,
+            pPresentInfo
+    );
+    BYTEHOOK_POP_STACK();
+    morphyzRecordFramePresent();
+    return r;
+}
+
 void create_sdl_hooks(bytehook_hook_all_t bytehook_hook_all_p) {
     // Don't set callee_path_name to anything besides NULL or else it won't be able to find the symbol
     bytehook_stub_t stub_SDL_InitSubSystem = bytehook_hook_all_p(NULL, "SDL_InitSubSystem", &custom_SDL_InitSubSystem_Func, NULL, NULL);
@@ -385,5 +418,8 @@ void create_sdl_hooks(bytehook_hook_all_t bytehook_hook_all_p) {
     bytehook_stub_t stub_SDL_OpenGamepad  = bytehook_hook_all_p(NULL, "SDL_OpenGamepad",  &custom_SDL_OpenGamepad_Func,  NULL, NULL);
     bytehook_stub_t stub_SDL_CloseJoystick = bytehook_hook_all_p(NULL, "SDL_CloseJoystick", &custom_SDL_CloseJoystick_Func, NULL, NULL);
     bytehook_stub_t stub_SDL_CloseGamepad  = bytehook_hook_all_p(NULL, "SDL_CloseGamepad",  &custom_SDL_CloseGamepad_Func,  NULL, NULL);
-    LOGI("Successfully initialized SDL hook, stub: %p\n", stub_SDL_InitSubSystem);
+    bytehook_stub_t stub_SDL_GL_SwapWindow = bytehook_hook_all_p(NULL, "SDL_GL_SwapWindow", &custom_SDL_GL_SwapWindow_Func, NULL, NULL);
+    bytehook_stub_t stub_vkQueuePresentKHR = bytehook_hook_all_p(NULL, "vkQueuePresentKHR", &custom_vkQueuePresentKHR_Func, NULL, NULL);
+    LOGI("Morphyz: initialized SDL/Present hooks, stubs: init=%p swap=%p vk=%p\n",
+         stub_SDL_InitSubSystem, stub_SDL_GL_SwapWindow, stub_vkQueuePresentKHR);
 }

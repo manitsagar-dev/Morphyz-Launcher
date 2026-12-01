@@ -24,20 +24,58 @@
 				android:layout_height="0dp"
 				android:orientation="vertical"
 				app:layout_constraintGuide_percent="0.5"/>
+			<LinearLayout
+				android:id="@+id/morphyz_hero_banner"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:orientation="horizontal"
+				android:gravity="center_vertical"
+				android:paddingHorizontal="16dp"
+				android:paddingTop="14dp"
+				android:paddingBottom="8dp"
+				app:layout_constraintTop_toTopOf="parent">
+				<ImageView
+					android:layout_width="44dp"
+					android:layout_height="44dp"
+					android:src="@drawable/ic_morphyz_logo"
+					android:scaleType="fitCenter"
+					android:contentDescription="@string/app_name" />
+				<LinearLayout
+					android:layout_width="0dp"
+					android:layout_height="wrap_content"
+					android:layout_weight="1"
+					android:layout_marginStart="12dp"
+					android:orientation="vertical">
+					<TextView
+						android:layout_width="wrap_content"
+						android:layout_height="wrap_content"
+						android:text="@string/app_name"
+						android:textColor="@color/primary_text"
+						android:textStyle="bold"
+						android:textSize="17sp" />
+					<TextView
+						android:layout_width="wrap_content"
+						android:layout_height="wrap_content"
+						android:text="Java Edition • OpenJDK 25 &amp; SDL3 Ready"
+						android:textColor="@color/morphyz_accent_glow"
+						android:textSize="11sp" />
+				</LinearLayout>
+			</LinearLayout>
+
 			<com.kdt.mcgui.LauncherMenuButton
 				android:id="@+id/news_button"
 				style="@style/LauncherMenuButton.Universal"
 				android:layout_width="0dp"
 				android:text="@string/mcl_tab_wiki"
 				android:drawableStart="@drawable/ic_menu_news"
-				app:layout_constraintTop_toTopOf="parent"
+				app:layout_constraintTop_toBottomOf="@id/morphyz_hero_banner"
 				app:layout_constraintStart_toStartOf="parent"
 				app:layout_constraintEnd_toStartOf="@id/social_divider" />
 			<View
 				android:id="@+id/social_divider"
 				style="@style/LauncherFragment_Divider"
 				android:layout_marginVertical="@dimen/padding_large"
-				app:layout_constraintTop_toTopOf="parent"
+				app:layout_constraintTop_toTopOf="@id/news_button"
 				app:layout_constraintStart_toStartOf="@id/center_guideline"
 				app:layout_constraintEnd_toEndOf="@id/center_guideline"
 				app:layout_constraintBottom_toBottomOf="@id/news_button"/>
@@ -45,9 +83,9 @@
 				android:id="@+id/discord_button"
 				style="@style/LauncherMenuButton.Universal"
 				android:layout_width="0dp"
-				android:text="@string/mcl_button_discord"
-				android:drawableStart="@drawable/ic_discord"
-				app:layout_constraintTop_toTopOf="parent"
+				android:text="@string/morphyz_skin_studio"
+				android:drawableStart="@drawable/ic_morphyz_logo"
+				app:layout_constraintTop_toBottomOf="@id/morphyz_hero_banner"
 				app:layout_constraintStart_toEndOf="@id/social_divider"
 				app:layout_constraintEnd_toEndOf="parent"/>
 
@@ -69,12 +107,20 @@
 				app:layout_constraintTop_toBottomOf="@id/custom_control_button" />
 
 			<com.kdt.mcgui.LauncherMenuButton
+				android:id="@+id/view_logs_button"
+				style="@style/LauncherMenuButton.Universal"
+				android:layout_width="match_parent"
+				android:drawableStart="@android:drawable/ic_menu_info_details"
+				android:text="@string/morphyz_view_logs"
+				app:layout_constraintTop_toBottomOf="@id/install_jar_button" />
+
+			<com.kdt.mcgui.LauncherMenuButton
 				android:id="@+id/share_logs_button"
 				style="@style/LauncherMenuButton.Universal"
 				android:layout_width="match_parent"
 				android:drawableStart="@android:drawable/ic_menu_share"
 				android:text="@string/main_share_logs"
-				app:layout_constraintTop_toBottomOf="@id/install_jar_button" />
+				app:layout_constraintTop_toBottomOf="@id/view_logs_button" />
 
 			<com.kdt.mcgui.LauncherMenuButton
 				android:id="@+id/open_files_button"

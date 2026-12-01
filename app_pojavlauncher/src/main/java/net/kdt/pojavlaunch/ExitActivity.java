@@ -30,8 +30,17 @@ public class ExitActivity extends AppCompatActivity {
         int message = isSignal ? R.string.mcn_signal_title : R.string.mcn_exit_title;
 
         new AlertDialog.Builder(this)
-                .setMessage(getString(message,code))
+                .setTitle(R.string.app_name)
+                .setMessage(getString(message, code))
                 .setPositiveButton(R.string.main_share_logs, (dialog, which) -> shareLog(this))
+                .setNeutralButton(R.string.morphyz_view_logs, (dialog, which) -> {
+                    Intent i = new Intent(ExitActivity.this, LauncherActivity.class);
+                    i.putExtra("openLogViewer", true);
+                    i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                    finish();
+                })
+                .setNegativeButton(android.R.string.ok, (dialog, which) -> finish())
                 .setOnDismissListener(dialog -> ExitActivity.this.finish())
                 .show();
     }

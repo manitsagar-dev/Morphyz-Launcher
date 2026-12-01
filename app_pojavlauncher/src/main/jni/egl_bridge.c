@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/types.h>
+#include <time.h>
 #include <unistd.h>
 
 #include <EGL/egl.h>
@@ -157,11 +158,13 @@ void load_vulkan() {
 int pojavInitOpenGL() {
     // Only affects GL4ES as of now
     const char *forceVsync = getenv("FORCE_VSYNC");
-    if (strcmp(forceVsync, "true") == 0)
+    if (forceVsync != NULL && strcmp(forceVsync, "true") == 0)
         pojav_environ->force_vsync = true;
 
     // NOTE: Override for now.
-    const char *renderer = getenv("AMETHYST_RENDERER");
+    const char *renderer = getenv("MORPHYZ_RENDERER");
+    if (renderer == NULL) renderer = getenv("AMETHYST_RENDERER");
+    if (renderer == NULL) renderer = "";
     if (strncmp("opengles", renderer, 8) == 0) {
         pojav_environ->config_renderer = RENDERER_GL4ES;
         if (!strcmp(renderer, "opengles3_desktopgl_zink_kopper")) {
@@ -176,8 +179,8 @@ int pojavInitOpenGL() {
         load_vulkan();
         setenv("GALLIUM_DRIVER","zink",1);
         set_osm_bridge_tbl();
-    } else printf("EGLBridge: Renderer was not configured as a bridge. Consider adding \"opengles\" to the start of renderer name if it crashes");
-    if(br_init()) {
+    } else printf("EGLBridge: Renderer was not configured as a bridge. Consider adding \"opengles\" to the start of renderer name if it crashes\n");
+    if(br_init != NULL && br_init()) {
         br_setup_window();
     }
     return 0;
@@ -209,7 +212,9 @@ EXTERNAL_API void pojavSetWindowHint(int hint, int value) {
             // pojavInitVulkan();
             break;
         case GLFW_OPENGL_API: {
-            const char *renderer = getenv("AMETHYST_RENDERER");
+            const char *renderer = getenv("MORPHYZ_RENDERER");
+            if (renderer == NULL) renderer = getenv("AMETHYST_RENDERER");
+            if (renderer == NULL) renderer = "";
             if (strncmp(renderer, "opengles", 8) == 0) {
                 pojav_environ->config_renderer = RENDERER_GL4ES;
             } else if (strcmp(renderer, "vulkan_zink") == 0) {
@@ -225,8 +230,66 @@ EXTERNAL_API void pojavSetWindowHint(int hint, int value) {
     }
 }
 
+/* ============================================================================
+ * Morphyz Real Swap-Boundary FPS Counter + First-Frame Detector
+ * Counts GLFW pojavSwapBuffers(), OSMesa frames, SDL3 SDL_GL_SwapWindow(),
+ * EGL eglSwapBuffers(), and Vulkan vkQueuePresentKHR() with zero overhead.
+ * ============================================================================ */
+static volatile int sMorphyzFrames = 0;
+static volatile int sMorphyzLastFps = 0;
+static volatile int64_t sMorphyzWindowStartNs = 0;
+volatile int64_t g_morphyzPresentsTotal = 0;
+
+static inline int64_t morphyzNowNs(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (int64_t) ts.tv_sec * 1000000000LL + (int64_t) ts.tv_nsec;
+}
+
+EXTERNAL_API void morphyzRecordFramePresent(void) {
+    int64_t now = morphyzNowNs();
+    int64_t start = __atomic_load_n(&sMorphyzWindowStartNs, __ATOMIC_RELAXED);
+    if (start == 0) {
+        __atomic_store_n(&sMorphyzWindowStartNs, now, __ATOMIC_RELAXED);
+        start = now;
+    }
+    int frames = __atomic_add_fetch(&sMorphyzFrames, 1, __ATOMIC_RELAXED);
+    __atomic_add_fetch(&g_morphyzPresentsTotal, 1, __ATOMIC_RELAXED);
+    int64_t elapsed = now - start;
+    if (elapsed >= 500000000LL) { // 500 ms rolling window
+        int fps = (int) (((int64_t) frames * 1000000000LL + elapsed / 2) / elapsed);
+        __atomic_store_n(&sMorphyzLastFps, fps, __ATOMIC_RELAXED);
+        __atomic_store_n(&sMorphyzFrames, 0, __ATOMIC_RELAXED);
+        __atomic_store_n(&sMorphyzWindowStartNs, now, __ATOMIC_RELAXED);
+    }
+}
+
+EXTERNAL_API int pojavGetFps(void) {
+    int64_t start = __atomic_load_n(&sMorphyzWindowStartNs, __ATOMIC_RELAXED);
+    if (start == 0) return 0;
+    int64_t age = morphyzNowNs() - start;
+    if (age > 2000000000LL) return 0;
+    return __atomic_load_n(&sMorphyzLastFps, __ATOMIC_RELAXED);
+}
+
+JNIEXPORT jint JNICALL
+Java_net_kdt_pojavlaunch_utils_FpsCounter_nativeGetFps(ABI_COMPAT JNIEnv *env, ABI_COMPAT jclass clazz) {
+    return (jint) pojavGetFps();
+}
+
+JNIEXPORT jlong JNICALL
+Java_net_kdt_pojavlaunch_utils_FpsCounter_nativeGetTotalPresents(ABI_COMPAT JNIEnv *env, ABI_COMPAT jclass clazz) {
+    return (jlong) __atomic_load_n(&g_morphyzPresentsTotal, __ATOMIC_RELAXED);
+}
+
+JNIEXPORT jlong JNICALL
+Java_net_kdt_pojavlaunch_launch_BootLogOverlay_nativeGetPresentCount(ABI_COMPAT JNIEnv *env, ABI_COMPAT jclass clazz) {
+    return (jlong) __atomic_load_n(&g_morphyzPresentsTotal, __ATOMIC_RELAXED);
+}
+
 EXTERNAL_API void pojavSwapBuffers() {
     br_swap_buffers();
+    morphyzRecordFramePresent();
 }
 
 

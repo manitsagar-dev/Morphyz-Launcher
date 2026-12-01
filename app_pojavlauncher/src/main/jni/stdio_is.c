@@ -60,7 +60,7 @@ static void *logger_thread() {
     return NULL;
 }
 JNIEXPORT void JNICALL
-Java_net_kdt_pojavlaunch_Logger_begin(JNIEnv *env, __attribute((unused)) jclass clazz, jstring logPath) {
+Java_net_kdt_pojavlaunch_Logger_beginNative(JNIEnv *env, __attribute((unused)) jclass clazz, jstring logPath) {
     if(latestlog_fd != -1) {
         int localfd = latestlog_fd;
         latestlog_fd = -1;
@@ -83,9 +83,10 @@ Java_net_kdt_pojavlaunch_Logger_begin(JNIEnv *env, __attribute((unused)) jclass 
 
     /* open latestlog.txt for writing */
     const char* logFilePath = (*env)->GetStringUTFChars(env, logPath, NULL);
-    latestlog_fd = open(logFilePath, O_WRONLY | O_TRUNC);
+    latestlog_fd = open(logFilePath, O_WRONLY | O_CREAT | O_TRUNC, 0666);
     if(latestlog_fd == -1) {
         latestlog_fd = 0;
+        (*env)->ReleaseStringUTFChars(env, logPath, logFilePath);
         (*env)->ThrowNew(env, ioeClass, strerror(errno));
         return;
     }

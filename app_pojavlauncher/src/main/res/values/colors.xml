@@ -3,13 +3,15 @@
     <color name="control_button_color">#4CC4C4C4</color>
     <color name="control_button_pressed_color">#4D000000</color>
 
-    <color name="minebutton_color">#9649b8</color>
-    <color name="background_app">#181818</color>
+    <color name="minebutton_color">#FF6B00</color>
+    <color name="morphyz_accent">#FF7A00</color>
+    <color name="morphyz_accent_glow">#FF9A2E</color>
+    <color name="background_app">#0E0E10</color>
     <color name="divider">@color/background_overlay</color>
-    <color name="background_overlay">#464646</color>
-    <color name="background_status_bar">#242424</color>
-    <color name="background_bottom_bar">#232323</color>
+    <color name="background_overlay">#2A2A2E</color>
+    <color name="background_status_bar">#141417</color>
+    <color name="background_bottom_bar">#16161A</color>
 
     <color name="primary_text">#FFFFFF</color>
-    <color name="secondary_text">#B2B2B2</color>
+    <color name="secondary_text">#B6B6BE</color>
 </resources>

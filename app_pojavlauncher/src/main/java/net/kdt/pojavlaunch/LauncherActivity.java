@@ -223,7 +223,7 @@ public class LauncherActivity extends BaseActivity {
                 String jsonPath = LWJGL3ifyUtils.getJsonPath(LWJGL3ifyUtils.getProfileID(lwjgl3ifyJar));
                 File lwjgl3ifyClientJar = new File(jsonPath.replace(".json", ".jar"));
                 if (!lwjgl3ifyClientJar.exists()){
-                    if (mAccountSpinner.getSelectedAccount().isLocal() || !isOnline(this)){
+                    if (!isOnline(this)){
                         Tools.dialogOnUiThread(this, R.string.global_error, R.string.mc_download_failed);
                         return false;
                     }
@@ -273,6 +273,8 @@ public class LauncherActivity extends BaseActivity {
 
     private ActivityResultLauncher<String> mRequestNotificationPermissionLauncher;
     private ActivityResultLauncher<String> mRequestMicrophonePermissionLauncher;
+    private ActivityResultLauncher<String> mSkinCapePngPickerLauncher;
+    private net.kdt.pojavlaunch.yggdrasil.OfflineSkinStudioDialog.UriCallback mPendingPngCallback;
     private WeakReference<Runnable> mRequestNotificationPermissionRunnable;
     private WeakReference<Runnable> mRequestMicrophonePermissionRunnable;
 
@@ -324,6 +326,16 @@ public class LauncherActivity extends BaseActivity {
                     }
                 }
         );
+        mSkinCapePngPickerLauncher = registerForActivityResult(
+                new ActivityResultContracts.GetContent(),
+                uri -> {
+                    if (mPendingPngCallback != null) {
+                        net.kdt.pojavlaunch.yggdrasil.OfflineSkinStudioDialog.UriCallback cb = mPendingPngCallback;
+                        mPendingPngCallback = null;
+                        cb.onPicked(uri);
+                    }
+                }
+        );
         getWindow().setBackgroundDrawable(null);
         bindViews();
         checkNotificationPermission();
@@ -347,6 +359,30 @@ public class LauncherActivity extends BaseActivity {
         mProgressLayout.observe(ProgressLayout.INSTALL_MODPACK);
         mProgressLayout.observe(ProgressLayout.AUTHENTICATE_MICROSOFT);
         mProgressLayout.observe(ProgressLayout.DOWNLOAD_VERSION_LIST);
+
+        if (getIntent() != null && getIntent().getBooleanExtra("openLogViewer", false)) {
+            getIntent().removeExtra("openLogViewer");
+            Tools.MAIN_HANDLER.postDelayed(() -> net.kdt.pojavlaunch.fragments.LogViewerDialog.show(this), 250L);
+        }
+    }
+
+    public void openOfflineSkinStudio() {
+        net.kdt.pojavlaunch.value.MinecraftAccount acc = mAccountSpinner != null
+                ? mAccountSpinner.getSelectedAccount()
+                : PojavProfile.getCurrentProfileContent(this, null);
+        net.kdt.pojavlaunch.yggdrasil.OfflineSkinStudioDialog.show(
+                this,
+                acc,
+                (isCape, callback) -> {
+                    mPendingPngCallback = callback;
+                    mSkinCapePngPickerLauncher.launch("image/png");
+                },
+                () -> {
+                    if (mAccountSpinner != null && mAccountSpinner.getAdapter() instanceof android.widget.BaseAdapter) {
+                        ((android.widget.BaseAdapter) mAccountSpinner.getAdapter()).notifyDataSetChanged();
+                    }
+                }
+        );
     }
 
     @Override
@@ -354,6 +390,7 @@ public class LauncherActivity extends BaseActivity {
         super.onResume();
         ContextExecutor.setActivity(this);
         mInstallTracker.attach();
+        net.kdt.pojavlaunch.utils.CrashDiagnostics.recordPreviousExitThrottled(this);
     }
 
     @Override

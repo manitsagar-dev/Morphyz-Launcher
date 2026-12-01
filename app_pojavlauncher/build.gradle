@@ -41,7 +41,7 @@ def getVersionName = {
             return ("LOCAL-" + "${getDate()}")
         }else {
             // Used by github actions
-            TAG_STRING =  'amethyst-legacy-' + "${getDate()}" + "-" + TAG_PART_COMMIT.toString().trim()
+            TAG_STRING =  'morphyz-' + "${getDate()}" + "-" + TAG_PART_COMMIT.toString().trim()
         }
 
     }
@@ -100,7 +100,7 @@ android {
     }
 
     defaultConfig {
-        applicationId "org.angelauramc.amethyst"
+        applicationId "dev.morphyz.launcher"
         minSdkVersion 21
         targetSdkVersion 34
         versionCode 10000000
@@ -122,11 +122,11 @@ android {
             shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig signingConfigs.customDebug
-            resValue "string", "app_name", "Amethyst (Debug)"
-            resValue "string", "app_short_name", "Amethyst (Debug)"
-            resValue 'string', 'application_package', 'org.angelauramc.amethyst.debug'
-            resValue 'string', 'storageProviderAuthorities', 'org.angelauramc.amethyst.scoped.gamefolder.debug'
-            resValue 'string', 'shareProviderAuthority', 'org.angelauramc.amethyst.scoped.controlfolder.debug'
+            resValue "string", "app_name", "Morphyz Launcher"
+            resValue "string", "app_short_name", "Morphyz Launcher"
+            resValue 'string', 'application_package', 'dev.morphyz.launcher.debug'
+            resValue 'string', 'storageProviderAuthorities', 'dev.morphyz.launcher.scoped.gamefolder.debug'
+            resValue 'string', 'shareProviderAuthority', 'dev.morphyz.launcher.scoped.controlfolder.debug'
         }
         proguard {
             initWith debug
@@ -142,14 +142,15 @@ android {
             // Don't set to true or java.awt will be a.a or something similar.
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.customRelease
+            signingConfig System.getenv("GPLAY_KEYSTORE_PASSWORD") ? signingConfigs.customRelease : signingConfigs.customDebug
             // defaultConfig already set
             // multiDexEnabled = true
             // debuggable = true
-            resValue "string", "app_name", "Amethyst"
-            resValue "string", "app_short_name", "Amethyst"
-            resValue 'string', 'storageProviderAuthorities', 'org.angelauramc.amethyst.scoped.gamefolder'
-            resValue 'string', 'application_package', 'org.angelauramc.amethyst'
+            resValue "string", "app_name", "Morphyz Launcher"
+            resValue "string", "app_short_name", "Morphyz Launcher"
+            resValue 'string', 'storageProviderAuthorities', 'dev.morphyz.launcher.scoped.gamefolder'
+            resValue 'string', 'shareProviderAuthority', 'dev.morphyz.launcher.scoped.controlfolder'
+            resValue 'string', 'application_package', 'dev.morphyz.launcher'
         }
         gplay {
             initWith release
@@ -202,6 +203,7 @@ afterEvaluate {
             ":forge_installer:jar",
             ":arc_dns_injector:jar",
             ":MioLibPatcher:jar",
+            ":methods_injector_agent:jar",
             ":jre_lwjgl3glfw:jar"
     ]
 

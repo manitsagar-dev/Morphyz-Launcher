@@ -14,8 +14,30 @@ public class Logger {
     /** Print the text to the log file if not censored */
     public static native void appendToLog(String text);
 
-    /** Reset the log file, effectively erasing any previous logs */
-    public static native void begin(String logFilePath);
+    /** Preserve existing latestlog.txt as previouslog.txt before resetting the log file */
+    public static void begin(String logFilePath) {
+        if (logFilePath != null) {
+            try {
+                java.io.File cur = new java.io.File(logFilePath);
+                if (cur.isFile() && cur.length() > 0 && cur.getParentFile() != null) {
+                    java.io.File prev = new java.io.File(cur.getParentFile(), "previouslog.txt");
+                    try (java.io.FileInputStream in = new java.io.FileInputStream(cur);
+                         java.io.FileOutputStream out = new java.io.FileOutputStream(prev, false)) {
+                        byte[] buf = new byte[16384];
+                        int n;
+                        while ((n = in.read(buf)) > 0) {
+                            out.write(buf, 0, n);
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
+                // Never block game launch if backup fails
+            }
+        }
+        beginNative(logFilePath);
+    }
+
+    private static native void beginNative(String logFilePath);
 
     /** Add a listener for the logfile, ask the native side for a listener if needed */
     public static void addLogListener(eventLogListener logListeners) {

@@ -337,21 +337,27 @@ public class JREUtils {
 
         JREUtils.relocateLibPath(runtime, runtimeHome);
 
-        setJavaEnvironment(activity, runtimeHome);
+        // Load graphics library BEFORE setJavaEnvironment so fallback (e.g. missing optional renderer -> MobileGlues)
+        // updates LOCAL_RENDERER BEFORE MORPHYZ_RENDERER / AMETHYST_RENDERER / POJAVEXEC_EGL / SDL_*_LIBRARY are set!
         final String graphicsLib = loadGraphicsLibrary();
+        setJavaEnvironment(activity, runtimeHome);
 
-        // Has to run after SDL env vars are set
+        // Configure SDL3 OpenGL & EGL library paths for the active renderer
         try {
-            // If using nothing (aka sys driver) then don't set this so SDL can auto find the
-            // native gles driver, because providing it ourselves is useless effort.
-            // This only matters for Angelica because Mojunk is never using SDL on non-Core
-            if (graphicsLib != null && !LOCAL_RENDERER.equals("opengles_system_gles"))
+            if (graphicsLib != null && !"opengles_system_gles".equals(LOCAL_RENDERER)) {
                 Os.setenv("SDL_OPENGL_LIBRARY", graphicsLib, true);
-            if (Os.getenv("POJAVEXEC_EGL") != null && !LOCAL_RENDERER.equals("opengles_system_gles"))
-                Os.setenv("SDL_EGL_LIBRARY", NATIVE_LIB_DIR+"/"+Os.getenv("POJAVEXEC_EGL"), true);
+            }
+            if (Os.getenv("POJAVEXEC_EGL") != null && !"opengles_system_gles".equals(LOCAL_RENDERER)) {
+                Os.setenv("SDL_EGL_LIBRARY", NATIVE_LIB_DIR + "/" + Os.getenv("POJAVEXEC_EGL"), true);
+            }
         } catch (ErrnoException e) {
-            Log.wtf("RENDER_LIBRARY", "Failed to load set SDL env vars");
+            Log.wtf("RENDER_LIBRARY", "Failed to set SDL env vars", e);
         }
+
+        // Sanitize <gameDir>/options.txt pre-launch:
+        // 1. Force fullscreen:false so MC 26.x SDL3 creates a windowed EGL surface matching our SurfaceView
+        // 2. Clear any crash-recovery backend lock left behind by a prior aborted startup
+        sanitizeGameOptionsBeforeLaunch(gameDirectory == null ? new File(Tools.DIR_GAME_NEW) : gameDirectory);
 
         List<String> userArgs = getJavaArgs(activity, runtimeHome, userArgsString);
 
@@ -365,6 +371,7 @@ public class JREUtils {
         purgeArg(userArgs, "-XX:+UseLargePagesInMetaspace");
         purgeArg(userArgs, "-XX:+UseLargePages");
         purgeArg(userArgs, "-Dorg.lwjgl.opengl.libname");
+        purgeArg(userArgs, "-Dorg.lwjgl.sdl.libname");
         // Don't let the user specify a custom Freetype library (as the user is unlikely to specify a version compiled for Android)
         purgeArg(userArgs, "-Dorg.lwjgl.freetype.libname");
         // Overridden by us to specify the exact number of cores that the android system has
@@ -375,9 +382,14 @@ public class JREUtils {
         userArgs.add("-Xmx" + LauncherPreferences.PREF_RAM_ALLOCATION + "M");
         if(LOCAL_RENDERER != null) userArgs.add("-Dorg.lwjgl.opengl.libname=" + graphicsLib);
 
-        // Force LWJGL to use the Freetype library intended for it, instead of using the one
+        //Force LWJGL to use the Freetype library intended for it, instead of using the one
         // that we ship with Java (since it may be older than what's needed)
         userArgs.add("-Dorg.lwjgl.freetype.libname="+ Tools.lwjglNativesDir +"/libfreetype.so");
+        // Explicitly bind LWJGL-SDL to our bundled libSDL3.so
+        File sdl3File = new File(NATIVE_LIB_DIR, "libSDL3.so");
+        if (sdl3File.exists()) {
+            userArgs.add("-Dorg.lwjgl.sdl.libname=" + sdl3File.getAbsolutePath());
+        }
         // Our spirv-cross is compiled shared, so it gets named shared.
         userArgs.add("-Dorg.lwjgl.spvc.libname=spirv-cross-c-shared");
 
@@ -389,6 +401,11 @@ public class JREUtils {
         // Adds/changes methods for compatibility
         // FIXME: May fail if not the first agent
         userArgs.add("-javaagent:"+new File(Tools.DIR_DATA,"MioLibPatcher/MioLibPatcher.jar").getAbsolutePath());
+        File morphyzAgentJar = new File(Tools.DIR_DATA, "methods_injector_agent/methods_injector_agent.jar");
+        if (morphyzAgentJar.isFile()) {
+            userArgs.add("-javaagent:" + morphyzAgentJar.getAbsolutePath());
+        }
+        injectOfflineYggdrasilIfNeeded(activity, userArgs);
         // Only needed for lwjglx
         if (Tools.iLwjglVersion <= 299) userArgs.add("-Dmiolibpatcher.alc10=true");
 
@@ -417,6 +434,7 @@ public class JREUtils {
         userArgs.add(0,"java"); //argv[0] is the program name according to C standard.
 
         final int exitCode = VMLauncher.launchJVM(userArgs.toArray(new String[0]));
+        net.kdt.pojavlaunch.yggdrasil.LocalYggdrasilServer.stop();
         Logger.appendToLog("Java Exit code: " + exitCode);
         if (exitCode != 0) {
             LifecycleAwareAlertDialog.DialogCreator dialogCreator = (dialog, builder)->
@@ -426,6 +444,88 @@ public class JREUtils {
             LifecycleAwareAlertDialog.haltOnDialog(activity.getLifecycle(), activity, dialogCreator);
         }
         Tools.fullyExit();
+    }
+
+    private static void injectOfflineYggdrasilIfNeeded(Context ctx, List<String> userArgs) {
+        try {
+            net.kdt.pojavlaunch.value.MinecraftAccount account = net.kdt.pojavlaunch.PojavProfile.getCurrentProfileContent(ctx, null);
+            if (account == null || !account.isLocal()) {
+                net.kdt.pojavlaunch.yggdrasil.LocalYggdrasilServer.stop();
+                return;
+            }
+            boolean hasSkin = account.customSkinPath != null && !account.customSkinPath.trim().isEmpty()
+                    && new File(account.customSkinPath).isFile();
+            boolean hasCape = account.customCapePath != null && !account.customCapePath.trim().isEmpty()
+                    && new File(account.customCapePath).isFile();
+            if (!hasSkin && !hasCape) {
+                return;
+            }
+            File authlibJar = new File(Tools.DIR_DATA, "authlib-injector/authlib-injector.jar");
+            if (!authlibJar.isFile()) {
+                Logger.appendToLog("Morphyz Yggdrasil: authlib-injector.jar not unpacked yet, skipping skin bridge");
+                return;
+            }
+            String uuid = account.profileId;
+            if (uuid == null || "00000000-0000-0000-0000-000000000000".equals(uuid)) {
+                uuid = java.util.UUID.nameUUIDFromBytes(
+                        ("OfflinePlayer:" + account.username).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+            }
+            net.kdt.pojavlaunch.yggdrasil.LocalYggdrasilServer.start();
+            int port = net.kdt.pojavlaunch.yggdrasil.LocalYggdrasilServer.getPort();
+            if (port > 0) {
+                net.kdt.pojavlaunch.yggdrasil.LocalYggdrasilServer.registerProfile(
+                        account.username, uuid, account.customSkinPath, account.customCapePath, account.isSlimSkin);
+                String endpoint = "http://127.0.0.1:" + port;
+                userArgs.add("-javaagent:" + authlibJar.getAbsolutePath() + "=" + endpoint);
+                userArgs.add("-Dauthlibinjector.side=client");
+                userArgs.add("-Dauthlibinjector.noShowServerName");
+                Logger.appendToLog("Morphyz Yggdrasil: active on " + endpoint + " for " + account.username);
+            }
+        } catch (Throwable t) {
+            Log.w("JREUtils", "Offline Yggdrasil setup skipped", t);
+        }
+    }
+
+    private static void sanitizeGameOptionsBeforeLaunch(File targetGameDir) {
+        if (targetGameDir == null) return;
+        File optFile = new File(targetGameDir, "options.txt");
+        if (!optFile.isFile()) return;
+        try {
+            List<String> outLines = new ArrayList<>();
+            boolean changed = false;
+            try (BufferedReader br = new BufferedReader(new FileReader(optFile))) {
+                String line;
+                while ((line = br.readLine()) != null) {
+                    int colon = line.indexOf(':');
+                    if (colon > 0) {
+                        String key = line.substring(0, colon).trim();
+                        String val = line.substring(colon + 1).trim();
+                        if ("fullscreen".equals(key) && !"false".equalsIgnoreCase(val)) {
+                            outLines.add("fullscreen:false");
+                            changed = true;
+                            continue;
+                        }
+                        // Clear MC 26.x crash-recovery graphics-backend override markers so the user's
+                        // chosen backend (OpenGL vs Vulkan) isn't silently overridden by a prior crash
+                        String lowerKey = key.toLowerCase(Locale.ROOT);
+                        if ((lowerKey.contains("forceopengl") || lowerKey.contains("crashrecovery")
+                                || lowerKey.equals("graphicsbackendcrashcount")) && !"false".equalsIgnoreCase(val) && !"0".equals(val)) {
+                            Logger.appendToLog("Morphyz: clearing stale options.txt crash-recovery key " + line);
+                            changed = true;
+                            continue;
+                        }
+                    }
+                    outLines.add(line);
+                }
+            }
+            if (changed) {
+                StringBuilder sb = new StringBuilder();
+                for (String l : outLines) sb.append(l).append('\n');
+                Tools.write(optFile.getAbsolutePath(), sb.toString());
+            }
+        } catch (Throwable t) {
+            Log.w("JREUtils", "Could not sanitize options.txt", t);
+        }
     }
 
     /**

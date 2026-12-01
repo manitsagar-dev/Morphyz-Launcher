@@ -53,7 +53,7 @@ public class ProfileEditorFragment extends Fragment implements CropperUtils.Crop
     private String mProfileKey;
     private MinecraftProfile mTempProfile = null;
     private String mValueToConsume = "";
-    private Button mSaveButton, mDeleteButton, mControlSelectButton, mGameDirButton, mVersionSelectButton;
+    private Button mSaveButton, mDeleteButton, mControlSelectButton, mGameDirButton, mVersionSelectButton, mModrinthButton;
     private Spinner mDefaultRuntime, mDefaultRenderer;
     private CheckBox mUseANGLE;
     private EditText mDefaultName, mDefaultJvmArgument;
@@ -244,6 +244,7 @@ public class ProfileEditorFragment extends Fragment implements CropperUtils.Crop
         mControlSelectButton = view.findViewById(R.id.vprof_editor_ctrl_button);
         mVersionSelectButton = view.findViewById(R.id.vprof_editor_version_button);
         mGameDirButton = view.findViewById(R.id.vprof_editor_path_button);
+        mModrinthButton = view.findViewById(R.id.vprof_editor_modrinth_button);
         mProfileIcon = view.findViewById(R.id.vprof_editor_profile_icon);
     }
 

@@ -1,23 +1,23 @@
-%s (Minecraft Java Launcher for Android), version %s by Tran Khanh Duy (based on "Boardwalk" app)<br>
+<b>Morphyz Launcher</b> (Minecraft: Java Edition Launcher for Android), version %s<br><br>
 
-* License:<br>
- • This application is licensed under <a href="https://github.com/PojavLauncherTeam/PojavLauncher/blob/master/LICENSE">GNU GPLv3</a>.<br>
- 
-* Credits / Third party components and their licenses:<br>
- • Apache Commons Compress (unknown or Apache License 2.0).<br>
- • exp4j: <a href="http://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>.<br>
- • GL4ES: <a href="https://github.com/ptitSeb/gl4es/blob/master/LICENSE">MIT License</a>.<br>
- • LegacyLauncher: (unknown license).<br>
- • OpenJDK: <a href="https://openjdk.java.net/legal/gplv2+ce.html">GNU GPLv2 License</a>.<br>
- • LWJGL: <a href="http://legacy.lwjgl.org/license.php.html">LWJGL 2's License</a>.<br><br>
- • xHook: <a href="https://github.com/iqiyi/xHook/blob/master/LICENSE">Mixed licenses</a>.<br>
- • <a href="https://github.com/PojavLauncherTeam/PojavLauncher#credits--third-party-components-and-their-licenses">More (check at GitHub)</a>.
- • <a href="https://raw.githubusercontent.com/PojavLauncherTeam/PojavLauncher/v3_openjdk/GPLAY_PRIVACY_POLICY">Privacy policy</a>.
- • Thanks to <a href="https://mc-heads.net">MCHeads</a> for providing Minecraft avatars.
- 
-* Notes:<br>
- - This app is under development and might not be stable.<br>
- - This app is not affiliated with Minecraft, Mojang or Microsoft.<br><br>
- 
-* Translators can be found at <a href="https://crowdin.com/project/pojavlauncher">Crowdin</a>
- 
+<b>* License:</b><br>
+ • Morphyz Launcher is free and open-source software licensed under the <a href="https://www.gnu.org/licenses/lgpl-3.0.html">GNU Lesser General Public License v3.0 (LGPLv3)</a>.<br>
+ • Source code: <a href="https://github.com/manitsagar-dev/Morphyz-Launcher">github.com/manitsagar-dev/Morphyz-Launcher</a><br><br>
+
+<b>* Upstream Credits &amp; Attribution:</b><br>
+ • Built upon the open-source foundation of <a href="https://github.com/PojavLauncherTeam/PojavLauncher">PojavLauncher</a> by Tran Khanh Duy &amp; PojavLauncherTeam (LGPLv3), <a href="https://github.com/AngelAuraMC/Amethyst-Android">AngelAuraMC / Amethyst-Android</a> (LGPLv3), and <a href="https://github.com/zhuowei/Boardwalk">Boardwalk</a> by Zhuowei Zhang.<br><br>
+
+<b>* Third-party components &amp; licenses:</b><br>
+ • OpenJDK Mobile: <a href="https://openjdk.org/legal/gplv2+ce.html">GNU GPLv2 + Classpath Exception</a>.<br>
+ • LWJGL 3 &amp; LWJGL-SDL: <a href="https://github.com/LWJGL/lwjgl3/blob/master/LICENSE.md">BSD 3-Clause License</a>.<br>
+ • SDL3 / sdl2-compat: <a href="https://www.zlib.net/zlib_license.html">zlib License</a>.<br>
+ • Mesa 3D / Zink / Turnip: <a href="https://docs.mesa3d.org/license.html">MIT License</a>.<br>
+ • MobileGlues: <a href="https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html">GNU LGPLv2.1</a>.<br>
+ • authlib-injector (offline skin bridge): <a href="https://github.com/yushijinhun/authlib-injector/blob/develop/LICENSE">MIT License</a>.<br>
+ • ByteHook: <a href="https://github.com/bytedance/bhook/blob/main/LICENSE">MIT License</a>.<br>
+ • ObjectWeb ASM &amp; Javassist: BSD 3-Clause / MPL / LGPL / Apache 2.0.<br>
+ • Apache Commons &amp; exp4j: <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>.<br>
+ • Thanks to <a href="https://modrinth.com">Modrinth</a> for mod/resource APIs and <a href="https://mc-heads.net">MCHeads</a> for player avatars.<br><br>
+
+<b>* Notes:</b><br>
+ • Morphyz Launcher is an independent community project and is not affiliated with Minecraft, Mojang Studios, or Microsoft.<br>

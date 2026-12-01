@@ -4,6 +4,19 @@
 
     <net.kdt.pojavlaunch.prefs.BackButtonPreference/>
 
+    <PreferenceCategory android:title="Vulkan / Zink / RenderPearl">
+        <SwitchPreference
+            android:defaultValue="false"
+            android:key="zinkPreferSystemDriver"
+            android:summary="@string/preference_vulkan_driver_system_description"
+            android:title="@string/preference_vulkan_driver_system_title" />
+        <SwitchPreference
+            android:defaultValue="true"
+            android:key="vsync_in_zink"
+            android:summary="@string/preference_vsync_in_zink_description"
+            android:title="@string/preference_vsync_in_zink_title" />
+    </PreferenceCategory>
+
     <PreferenceCategory android:title="@string/preference_renderer_mobileglues_settings" android:icon="@drawable/ic_mg_renderer">
         <EditTextPreference
             android:title="@string/mg_renderer_glsl_cache"

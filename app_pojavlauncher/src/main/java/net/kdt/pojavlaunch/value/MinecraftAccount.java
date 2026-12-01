@@ -30,6 +30,9 @@ public class MinecraftAccount {
     public String xuid;
     public long expiresAt;
     public String skinFaceBase64;
+    public String customSkinPath;
+    public String customCapePath;
+    public boolean isSlimSkin = false;
     private Bitmap mFaceCache;
     
     void updateSkinFace(String uuid) {
@@ -80,8 +83,13 @@ public class MinecraftAccount {
             if (acc.clientToken == null) {
                 acc.clientToken = "0";
             }
-            if (acc.profileId == null) {
-                acc.profileId = "00000000-0000-0000-0000-000000000000";
+            if (acc.profileId == null || "00000000-0000-0000-0000-000000000000".equals(acc.profileId)) {
+                if (acc.isLocal() && acc.username != null && !acc.username.isEmpty() && !"0".equals(acc.username)) {
+                    acc.profileId = java.util.UUID.nameUUIDFromBytes(
+                            ("OfflinePlayer:" + acc.username).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+                } else if (acc.profileId == null) {
+                    acc.profileId = "00000000-0000-0000-0000-000000000000";
+                }
             }
             if (acc.username == null) {
                 acc.username = "0";
@@ -99,8 +107,31 @@ public class MinecraftAccount {
         }
     }
 
+    public void clearFaceCache() {
+        mFaceCache = null;
+    }
+
     public Bitmap getSkinFace(){
-        if(isLocal()) return null;
+        if (isLocal()) {
+            if (customSkinPath != null && !customSkinPath.isEmpty()) {
+                File f = new File(customSkinPath);
+                if (f.isFile()) {
+                    Bitmap raw = BitmapFactory.decodeFile(f.getAbsolutePath());
+                    if (raw != null && raw.getWidth() >= 64 && raw.getHeight() >= 32) {
+                        Bitmap head = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888);
+                        android.graphics.Canvas c = new android.graphics.Canvas(head);
+                        c.drawBitmap(raw, new android.graphics.Rect(8, 8, 16, 16), new android.graphics.Rect(0, 0, 8, 8), null);
+                        c.drawBitmap(raw, new android.graphics.Rect(40, 8, 48, 16), new android.graphics.Rect(0, 0, 8, 8), null);
+                        Bitmap scaled = Bitmap.createScaledBitmap(head, 64, 64, false);
+                        head.recycle();
+                        raw.recycle();
+                        return scaled;
+                    }
+                    if (raw != null) raw.recycle();
+                }
+            }
+            return null;
+        }
 
         File skinFaceFile = getSkinFaceFile(username);
         if (!skinFaceFile.exists()) {

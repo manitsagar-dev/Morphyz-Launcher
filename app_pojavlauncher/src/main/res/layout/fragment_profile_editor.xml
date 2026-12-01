@@ -277,6 +277,15 @@
                 app:layout_constraintTop_toBottomOf="@+id/vprof_editor_profile_renderer"
                 tools:paddingVertical="@dimen/_12sdp" />
 
+            <com.kdt.mcgui.MineButton
+                android:id="@+id/vprof_editor_modrinth_button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="8dp"
+                android:text="@string/morphyz_browse_modrinth"
+                app:layout_constraintTop_toBottomOf="@+id/vprof_editor_profile_angle" />
+
         </androidx.constraintlayout.widget.ConstraintLayout>
     </ScrollView>
     <LinearLayout

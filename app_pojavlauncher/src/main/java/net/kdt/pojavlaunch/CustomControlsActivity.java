@@ -45,10 +45,11 @@ public class CustomControlsActivity extends BaseActivity implements EditorExitab
 				case 0: mControlLayout.addControlButton(new ControlData("New")); break;
 				case 1: mControlLayout.addDrawer(new ControlDrawerData()); break;
 				case 2: mControlLayout.addJoystickButton(new ControlJoystickData()); break;
-				case 3: mControlLayout.openLoadDialog(); break;
-				case 4: mControlLayout.openSaveDialog(this); break;
-				case 5: mControlLayout.openSetDefaultDialog(); break;
-				case 6: // Saving the currently shown control
+				case 3: mControlLayout.addControlButton(new ControlData("FPS", new int[]{ControlData.SPECIALBTN_FPS}, "${right} - ${margin}", "${margin}", 76, 28, false, 0.9f, 0x66000000, 0x33FF7A00, 1f, 35f, true, true, false, true)); break;
+				case 4: mControlLayout.openLoadDialog(); break;
+				case 5: mControlLayout.openSaveDialog(this); break;
+				case 6: mControlLayout.openSetDefaultDialog(); break;
+				case 7: // Saving the currently shown control
 					try {
 						Uri contentUri = DocumentsContract.buildDocumentUri(getString(R.string.storageProviderAuthorities), mControlLayout.saveToDirectory(mControlLayout.mLayoutFileName));
 

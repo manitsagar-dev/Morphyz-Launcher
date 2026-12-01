@@ -105,6 +105,18 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
     private ControlLayout mControlLayout;
     private HotbarView mHotbarView;
     private FrameLayout contentFrame;
+    private net.kdt.pojavlaunch.launch.BootLogOverlay mBootLogOverlay;
+    private android.widget.TextView mFpsHud;
+    private boolean mShowFpsHud = false;
+    private final Runnable mFpsHudRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!mShowFpsHud || mFpsHud == null) return;
+            int fps = net.kdt.pojavlaunch.utils.FpsCounter.getFps();
+            mFpsHud.setText(fps > 0 ? (fps + " FPS") : "-- FPS");
+            mFpsHud.postDelayed(this, 450L);
+        }
+    };
 
     @Nullable
     private RectF inputAreaRect;
@@ -163,10 +175,11 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
                 case 0: mControlLayout.addControlButton(new ControlData("New")); break;
                 case 1: mControlLayout.addDrawer(new ControlDrawerData()); break;
                 case 2: mControlLayout.addJoystickButton(new ControlJoystickData()); break;
-                case 3: mControlLayout.openLoadDialog(); break;
-                case 4: mControlLayout.openSaveDialog(this); break;
-                case 5: mControlLayout.openSetDefaultDialog(); break;
-                case 6: mControlLayout.openExitDialog(this);
+                case 3: mControlLayout.addControlButton(new ControlData("FPS", new int[]{ControlData.SPECIALBTN_FPS}, "${right} - ${margin}", "${margin}", 76, 28, false, 0.9f, 0x66000000, 0x33FF7A00, 1f, 35f, true, true, false, true)); break;
+                case 4: mControlLayout.openLoadDialog(); break;
+                case 5: mControlLayout.openSaveDialog(this); break;
+                case 6: mControlLayout.openSetDefaultDialog(); break;
+                case 7: mControlLayout.openExitDialog(this);
             }
         };
 
@@ -228,6 +241,19 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
             if(!latestLogFile.exists() && !latestLogFile.createNewFile())
                 throw new IOException("Failed to create a new log file");
             Logger.begin(latestLogFile.getAbsolutePath());
+            if (mBootLogOverlay != null) {
+                mBootLogOverlay.setHost(this::openLogOutput);
+                mBootLogOverlay.start();
+            }
+            if (mFpsHud != null) {
+                android.graphics.drawable.GradientDrawable hudBg = new android.graphics.drawable.GradientDrawable();
+                hudBg.setColor(0x99101014);
+                hudBg.setCornerRadius(12f * getResources().getDisplayMetrics().density);
+                hudBg.setStroke(Math.max(1, Math.round(getResources().getDisplayMetrics().density)), 0x55FF7A00);
+                mFpsHud.setBackground(hudBg);
+                mShowFpsHud = getSharedPreferences("morphyz_hud", MODE_PRIVATE).getBoolean("show_fps_hud", true);
+                applyFpsHudState();
+            }
             // FIXME: is it safe for multi thread?
             GLOBAL_CLIPBOARD = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             touchCharInput.setCharacterSender(new LwjglCharSender());
@@ -268,6 +294,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
                     case 2: dialogSendCustomKey(); break;
                     case 3: openQuickSettings(); break;
                     case 4: openCustomControls(); break;
+                    case 5: toggleFpsHud(); break;
                 }
                 drawerLayout.closeDrawers();
             };
@@ -341,6 +368,25 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         mDrawerPullButton = findViewById(R.id.drawer_button);
         mHotbarView = findViewById(R.id.hotbar_view);
         contentFrame = findViewById(R.id.content_frame);
+        mBootLogOverlay = findViewById(R.id.boot_log_overlay);
+        mFpsHud = findViewById(R.id.morphyz_fps_hud);
+    }
+
+    private void toggleFpsHud() {
+        mShowFpsHud = !mShowFpsHud;
+        getSharedPreferences("morphyz_hud", MODE_PRIVATE).edit().putBoolean("show_fps_hud", mShowFpsHud).apply();
+        applyFpsHudState();
+    }
+
+    private void applyFpsHudState() {
+        if (mFpsHud == null) return;
+        mFpsHud.removeCallbacks(mFpsHudRunnable);
+        if (mShowFpsHud) {
+            mFpsHud.setVisibility(View.VISIBLE);
+            mFpsHud.post(mFpsHudRunnable);
+        } else {
+            mFpsHud.setVisibility(View.GONE);
+        }
     }
 
     @Override
@@ -485,8 +531,8 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
 
         MinecraftAccount minecraftAccount = PojavProfile.getCurrentProfileContent(this, null);
         if (hasMods("sodium"))
-            Logger.appendToLog("WARNING: Sodium is being used, Amethyst-Android does NOT support this mod, you are on your own");
-        Logger.appendToLog("--------- Starting game with Launcher Debug!");
+            Logger.appendToLog("Morphyz Launcher: Sodium detected — MioLibPatcher + RenderPearl GL bridge active.");
+        Logger.appendToLog("--------- Starting game with Morphyz Launcher!");
         Tools.printLauncherInfo(versionId, Tools.isValidString(minecraftProfile.javaArgs) ? minecraftProfile.javaArgs : LauncherPreferences.PREF_CUSTOM_JAVA_ARGS, Tools.getTotalDeviceMemory(this));
         if(Tools.LOCAL_RENDERER.equals("opengles_mobileglues")) {
             LauncherPreferences.writeMGRendererSettings();

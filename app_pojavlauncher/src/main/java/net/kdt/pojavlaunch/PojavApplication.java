@@ -25,7 +25,7 @@ import net.kdt.pojavlaunch.utils.*;
 import net.kdt.pojavlaunch.utils.FileUtils;
 
 public class PojavApplication extends Application {
-	public static final String CRASH_REPORT_TAG = "PojavCrashReport";
+	public static final String CRASH_REPORT_TAG = "MorphyzCrashReport";
 	public static final ExecutorService sExecutorService = new ThreadPoolExecutor(4, 4, 500, TimeUnit.MILLISECONDS,  new LinkedBlockingQueue<>());
 	
 	@Override
@@ -39,7 +39,7 @@ public class PojavApplication extends Application {
 				// Write to file, since some devices may not able to show error
 				FileUtils.ensureParentDirectory(crashFile);
 				PrintStream crashStream = new PrintStream(crashFile);
-				crashStream.append("Amethyst crash report\n");
+				crashStream.append("Morphyz Launcher crash report\n");
 				crashStream.append(" - Time: ").append(DateFormat.getDateTimeInstance().format(new Date())).append("\n");
 				crashStream.append(" - Device: ").append(Build.PRODUCT).append(" ").append(Build.MODEL).append("\n");
 				crashStream.append(" - Android version: ").append(Build.VERSION.RELEASE).append("\n");
@@ -75,13 +75,33 @@ public class PojavApplication extends Application {
 												originalJNIDirectory.lastIndexOf("/"))
 												.concat("/x86");
 			}
-			AsyncAssetManager.unpackRuntime(getAssets());
+			if (isMainProcess()) {
+				AsyncAssetManager.unpackRuntime(getAssets());
+				CrashDiagnostics.recordPreviousExit(this);
+			}
 		} catch (Throwable throwable) {
 			Intent ferrorIntent = new Intent(this, FatalErrorActivity.class);
 			ferrorIntent.putExtra("throwable", throwable);
 			ferrorIntent.setFlags(FLAG_ACTIVITY_NEW_TASK);
 			startActivity(ferrorIntent);
 		}
+	}
+
+	private boolean isMainProcess() {
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+			String proc = getProcessName();
+			return proc == null || !proc.contains(":") || proc.endsWith(":launcher");
+		}
+		int myPid = android.os.Process.myPid();
+		ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+		if (am != null && am.getRunningAppProcesses() != null) {
+			for (ActivityManager.RunningAppProcessInfo info : am.getRunningAppProcesses()) {
+				if (info.pid == myPid && info.processName != null) {
+					return !info.processName.contains(":") || info.processName.endsWith(":launcher");
+				}
+			}
+		}
+		return true;
 	}
 
 	@Override

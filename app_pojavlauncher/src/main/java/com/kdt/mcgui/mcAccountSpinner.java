@@ -133,9 +133,11 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
 
     /* Triggered when we need to perform mojang login */
     private final ExtraListener<String[]> mMojangLoginListener = (key, value) -> {
-        if(value[1].isEmpty()){ // Test mode
+        if(value[1].isEmpty()){ // Offline / Local account mode
             MinecraftAccount account = new MinecraftAccount();
             account.username = value[0];
+            account.profileId = java.util.UUID.nameUUIDFromBytes(
+                    ("OfflinePlayer:" + value[0]).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
             try {
                 account.save();
             }catch (IOException e){
