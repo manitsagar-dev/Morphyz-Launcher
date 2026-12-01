@@ -56,12 +56,18 @@ jobs:
           ./scripts/languagelist_updater.sh
           mkdir -p out
 
-      - name: Build Morphyz Launcher Release & Debug APKs
+      - name: Build Morphyz Launcher Release & Debug APKs (ARM64 + Universal)
         run: |
           gradle :app_pojavlauncher:assembleRelease :app_pojavlauncher:assembleDebug --stacktrace
-          cp app_pojavlauncher/build/outputs/apk/release/app_pojavlauncher-release.apk "out/Morphyz Launcher.apk"
+          cp app_pojavlauncher/build/outputs/apk/release/app_pojavlauncher-release.apk "out/Morphyz Launcher (Universal).apk"
           cp app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk "out/Morphyz Launcher (Debug).apk"
-          sha256sum "out/Morphyz Launcher.apk" "out/Morphyz Launcher (Debug).apk" > out/SHA256SUMS.txt
+          # Build slim ARM64-only APK (~60 MB) for Xiaomi 24074RPD2I / modern ARM64 Android devices
+          rm -f app_pojavlauncher/src/main/assets/components/jre/bin-arm.tar.xz \
+                app_pojavlauncher/src/main/assets/components/jre/bin-x86.tar.xz \
+                app_pojavlauncher/src/main/assets/components/jre/bin-x86_64.tar.xz
+          gradle :app_pojavlauncher:assembleRelease -Parm64Only=true --stacktrace
+          cp app_pojavlauncher/build/outputs/apk/release/app_pojavlauncher-release.apk "out/Morphyz Launcher.apk"
+          sha256sum "out/Morphyz Launcher.apk" "out/Morphyz Launcher (Universal).apk" "out/Morphyz Launcher (Debug).apk" > out/SHA256SUMS.txt
 
       - name: Upload Morphyz Launcher APK
         uses: actions/upload-artifact@v4
@@ -88,6 +94,7 @@ jobs:
           gh release delete "$TAG" --yes --cleanup-tag || true
           gh release create "$TAG" \
             "out/Morphyz Launcher.apk#Morphyz Launcher.apk" \
+            "out/Morphyz Launcher (Universal).apk#Morphyz Launcher (Universal).apk" \
             "out/Morphyz Launcher (Debug).apk#Morphyz Launcher (Debug).apk" \
             "out/SHA256SUMS.txt#SHA256SUMS.txt" \
             --title "Morphyz Launcher — Latest Automated Build (${GITHUB_SHA::7})" \
