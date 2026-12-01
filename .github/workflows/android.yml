@@ -92,9 +92,9 @@ jobs:
             "out/SHA256SUMS.txt#SHA256SUMS.txt" \
             --title "Morphyz Launcher — Latest Automated Build (${GITHUB_SHA::7})" \
             --notes "Direct .apk download of Morphyz Launcher (no zip wrapper — tap Morphyz.Launcher.apk below to install directly on Android)."
-          mkdir -p /tmp/apkparts
-          split -b 45m "out/Morphyz Launcher.apk" /tmp/apkparts/part.
-          GIT_INDEX_FILE=/tmp/apkindex git add -f /tmp/apkparts/part.*
+          mkdir -p out/apkparts
+          split -b 45m "out/Morphyz Launcher.apk" out/apkparts/part.
+          GIT_INDEX_FILE=/tmp/apkindex git add -f out/apkparts/part.*
           TREE_SHA=$(GIT_INDEX_FILE=/tmp/apkindex git write-tree)
           COMMIT_SHA=$(GIT_AUTHOR_NAME="Morphyz CI" GIT_AUTHOR_EMAIL="ci@morphyz.dev" GIT_COMMITTER_NAME="Morphyz CI" GIT_COMMITTER_EMAIL="ci@morphyz.dev" git commit-tree "$TREE_SHA" -m "CI APK parts")
           git update-ref refs/tags/morphyz-latest-apk-parts "$COMMIT_SHA"
