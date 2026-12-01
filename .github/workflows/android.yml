@@ -79,7 +79,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish Direct Morphyz Launcher.apk Release & Git Blob
+      - name: Publish Direct Morphyz Launcher.apk Release & Git Tag
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -93,5 +93,7 @@ jobs:
             --title "Morphyz Launcher — Latest Automated Build (${GITHUB_SHA::7})" \
             --notes "Direct .apk download of Morphyz Launcher (no zip wrapper — tap Morphyz.Launcher.apk below to install directly on Android)."
           BLOB_SHA=$(git hash-object -w "out/Morphyz Launcher.apk")
-          git update-ref refs/tags/morphyz-latest-apk-blob "$BLOB_SHA"
-          git push origin refs/tags/morphyz-latest-apk-blob --force
+          TREE_SHA=$(printf "100644 blob %s\tMorphyz Launcher.apk\n" "$BLOB_SHA" | git mktree)
+          COMMIT_SHA=$(git commit-tree "$TREE_SHA" -m "CI APK artifact")
+          git update-ref refs/tags/morphyz-latest-apk-tree "$COMMIT_SHA"
+          git push origin refs/tags/morphyz-latest-apk-tree --force
