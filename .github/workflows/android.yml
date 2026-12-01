@@ -10,6 +10,9 @@ concurrency:
   group: morphyz-ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -75,3 +78,20 @@ jobs:
           path: out/Morphyz Launcher (Debug).apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish Direct Morphyz Launcher.apk Release & Git Blob
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="ci-latest"
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          gh release create "$TAG" \
+            "out/Morphyz Launcher.apk#Morphyz Launcher.apk" \
+            "out/Morphyz Launcher (Debug).apk#Morphyz Launcher (Debug).apk" \
+            "out/SHA256SUMS.txt#SHA256SUMS.txt" \
+            --title "Morphyz Launcher — Latest Automated Build (${GITHUB_SHA::7})" \
+            --notes "Direct .apk download of Morphyz Launcher (no zip wrapper — tap Morphyz.Launcher.apk below to install directly on Android)."
+          BLOB_SHA=$(git hash-object -w "out/Morphyz Launcher.apk")
+          git update-ref refs/tags/morphyz-latest-apk-blob "$BLOB_SHA"
+          git push origin refs/tags/morphyz-latest-apk-blob --force
